@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cashflow ไทย – งบการเงินผู้เล่น</title>
+<style>
+:root{--ink:#111;--mute:#78716c;--line:#d6d3d1;--soft:#f5f5f4;--bg:#fafaf9;--red:#b91c1c;--green:#15803d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai","Sarabun","Thonburi","Tahoma",system-ui,sans-serif;font-size:14px;line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select{font:inherit;color:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:12px 12px 90px}
+.num{font-variant-numeric:tabular-nums}
+.neg{color:var(--red)} .pos{color:var(--green)} .mute{color:var(--mute)}
+.pill{background:#111;color:#fff;text-align:center;padding:4px 10px;border-radius:999px;font-weight:600;font-size:13px}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
+.hdr{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hdr .t{font-weight:700;font-size:16px}
+.goal{font-size:12px;color:var(--mute)}
+.row{display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid var(--soft);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;align-items:baseline}
+.row:last-child{border-bottom:0}
+.row .l{flex:1;min-width:0}
+.row .l small{display:block;color:var(--mute);font-size:11px;white-space:normal}
+.row.ed:active{background:var(--soft)}
+.grid{display:grid;gap:10px}
+@media(min-width:760px){.g2{grid-template-columns:1fr 1fr}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.stat .k{font-size:11px;color:var(--mute)} .stat .v{font-size:18px;font-weight:700}
+.btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 6px;font-weight:600;text-align:center}
+.btn:active{background:var(--soft)}
+.btn.k{background:#111;color:#fff;border-color:#111}
+.btn.sm{padding:6px 10px;font-weight:500;border-radius:999px;font-size:13px}
+.btn.on{background:#111;color:#fff;border-color:#111}
+.btn[disabled]{opacity:.4}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.sub{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 4px}
+.bar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:#111}
+.lab{font-size:12px;color:var(--mute);margin:8px 0 3px;display:block}
+.in{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.calc{background:var(--soft);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:13px}
+.calc div{display:flex;justify-content:space-between;gap:8px;padding:1px 0}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:1px 8px;font-size:11px;background:#fff;margin-left:4px}
+.warn{background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:8px 10px;font-size:12px;margin-top:8px}
+.ok{background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:8px 10px;font-size:12px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.ov.show{display:flex}
+#sheet2{z-index:55} #short{z-index:60;align-items:center} #dlg{z-index:70;align-items:center}
+.sh{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px 18px}
+#short .sh,#dlg .sh{border-radius:18px;margin:16px;max-height:80vh}
+.sh h3{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+.x{border:0;background:var(--soft);border-radius:99px;width:30px;height:30px}
+.ft{display:flex;gap:8px;margin-top:12px}.ft .btn{flex:1}
+.log{font-size:12px;border-bottom:1px solid var(--soft);padding:4px 0}
+.top{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.bigrow{display:flex;justify-content:space-between;font-weight:700;padding:6px 2px;border-top:1px solid var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="ov" id="sheet"><div class="sh" id="shb"></div></div>
+<div class="ov" id="sheet2"><div class="sh" id="shb2"></div></div>
+<div class="ov" id="short"><div class="sh" id="shortb"></div></div>
+<div class="ov" id="dlg"><div class="sh" id="dlgb"></div></div>
+<script>
+const KEY='cashflow_th_v1';
+const fmt=n=>(Math.round(Number(n)||0)).toLocaleString('en-US');
+const money=n=>(n<0?'-':'')+'฿'+fmt(Math.abs(n));
+const sgn=n=>(n<0?'neg':n>0?'pos':'');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const val=id=>{const e=$(id);return e?e.value:''};
+const num=id=>Math.max(0,Number(val(id))||0);
+
+// ---------- ข้อมูลการ์ดอาชีพ (ฉบับไทย) ----------
+// [id,ชื่อ,เงินเดือน,ภาษี,บ้าน,การศึกษา,รถ,บัตร,กู้อื่น,อื่นๆ,ค่าเลี้ยงลูก/คน,เงินเก็บ,หนี้บ้าน,หนี้ศึกษา,หนี้รถ,หนี้บัตร,หนี้อื่น,พิมพ์:รวมจ่าย,พิมพ์:คงเหลือ]
+const PRAW=[
+['teacher','ครู',33000,6300,5000,600,1000,900,500,7600,1800,4000,500000,120000,50000,30000,10000,21900,11900],
+['cleaner','พนักงานทำความสะอาด',16000,2800,2000,0,600,600,500,3000,700,5600,200000,0,40000,20000,10000,9500,6500],
+['business','นักธุรกิจ',46000,9100,7000,600,1200,900,500,10000,2400,4000,750000,120000,60000,30000,10000,29300,16700],
+['engineer','วิศวกร',49000,10500,7000,600,1400,1200,500,10900,2500,4000,750000,120000,70000,40000,10000,32100,16900],
+['truck','คนขับรถบรรทุก',25000,4600,4000,0,800,600,500,5700,1400,7500,380000,0,40000,20000,10000,16200,8800],
+['police','ตำรวจ',30000,5800,4000,0,1000,600,500,6900,1600,5200,460000,0,50000,20000,10000,18800,11200],
+['doctor','แพทย์',132000,34200,19000,7500,3800,2700,500,28800,6400,4000,2020000,1500000,190000,90000,10000,96500,35500],
+['pilot','นักบิน',95000,23500,13300,0,3000,6600,500,22100,4800,4000,1430000,0,150000,220000,10000,69000,26000],
+['secretary','เลขานุการ',25000,4600,4000,0,800,600,500,5700,1400,7100,380000,0,40000,20000,10000,16200,8800],
+['nurse','พยาบาล',31000,6000,4000,300,1000,900,500,7100,1700,4800,470000,60000,50000,30000,10000,19800,11200],
+['lawyer','ทนาย',75000,18300,11000,3900,2200,1800,500,16500,3800,4000,1150000,780000,110000,60000,10000,54200,20800],
+['mechanic','ช่าง',20000,3600,3600,0,600,600,500,4500,1100,6700,310000,0,30000,20000,10000,12800,7200]];
+const PROFS=PRAW.map(r=>({id:r[0],name:r[1],salary:r[2],exp:{tax:r[3],home:r[4],edu:r[5],car:r[6],credit:r[7],loanOther:r[8],other:r[9]},childCost:r[10],cash:r[11],liab:{home:r[12],edu:r[13],car:r[14],credit:r[15],other:r[16]},pTotal:r[17],pNet:r[18]}));
+const expSum=e=>Object.values(e).reduce((a,b)=>a+b,0);
+const profCheck=p=>{const t=expSum(p.exp),n=p.salary-t,m=[];if(t!==p.pTotal)m.push(`รายจ่ายรวมในการ์ดพิมพ์ ${fmt(p.pTotal)} แต่รวมจากรายการได้ ${fmt(t)}`);if(n!==p.pNet)m.push(`เงินคงเหลือต่อเดือนในการ์ดพิมพ์ ${fmt(p.pNet)} แต่คำนวณได้ ${fmt(n)}`);return m};
+
+const EXP_ROWS=[['tax','ภาษี'],['home','ดอกเบี้ยเงินกู้ซื้อบ้าน / ค่าเช่าบ้าน'],['edu','ดอกเบี้ยเงินกู้เพื่อการศึกษา'],['car','ดอกเบี้ยผ่อนรถยนต์'],['credit','ดอกเบี้ยหนี้ค้างชำระบัตรเครดิต'],['loanOther','ดอกเบี้ยเงินกู้อื่นๆ'],['other','รายจ่ายอื่นๆ']];
+const LIAB_ROWS=[['home','เงินกู้ซื้อบ้าน','home'],['edu','เงินกู้เพื่อการศึกษา','edu'],['car','เงินกู้ซื้อรถ','car'],['credit','หนี้บัตรเครดิต','credit'],['other','เงินกู้อื่นๆ','loanOther']];
+
+// ---------- state ----------
+function blank(){return{started:false,name:'',auditor:'',profId:null,profName:'',salary:0,exp:{tax:0,home:0,edu:0,car:0,credit:0,loanOther:0,other:0},childCost:0,children:0,cash:0,liab:{home:0,edu:0,car:0,credit:0,other:0},loan:0,assets:[],spent:[],logs:[],charityTurns:0,skip:0,uid:1}}
+let S=blank(),UNDO=[],PICK=null,F={};
+function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.exp)S=Object.assign(blank(),o)}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function snap(){UNDO.push(JSON.stringify(S));if(UNDO.length>40)UNDO.shift()}
+function undo(){if(!UNDO.length){notify('ไม่มีรายการให้ย้อนกลับ');return}S=JSON.parse(UNDO.pop());save();closeAll();render()}
+function log(t){S.logs.unshift({t:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}),m:t});if(S.logs.length>200)S.logs.pop()}
+function commit(msg){if(msg)log(msg);save();render()}
+
+// ---------- คำนวณ ----------
+const incomeOf=a=>a.kind==='stock'?(a.divUnit||0)*a.qty:(a.income||0);
+function calc(s=S){
+  let interest=0,dividend=0,re=0,biz=0,reDebt=0,bizDebt=0,downRE=0,downBiz=0;
+  for(const a of s.assets){const i=incomeOf(a);
+    if(a.kind==='stock'){if(a.incType==='interest')interest+=i;else dividend+=i}
+    else if(a.kind==='realestate'){re+=i;reDebt+=a.mortgage||0}
+    else{biz+=i;bizDebt+=a.mortgage||0}}
+  const passive=interest+dividend+re+biz,income=s.salary+passive;
+  const childT=s.children*s.childCost,loanInt=Math.round(s.loan*0.1);
+  const expBase=expSum(s.exp),expenses=expBase+childT+loanInt,net=income-expenses;
+  const liabTotal=expSum(s.liab)+reDebt+bizDebt+s.loan;
+  return{interest,dividend,re,biz,reDebt,bizDebt,passive,income,childT,loanInt,expBase,expenses,net,liabTotal};
+}
+const hasShortfall=(need,label)=>{if(S.cash<need){showShortfall(need-S.cash,label);return true}return false};
+
+// ---------- sheets / dialogs ----------
+function openSheet(html,layer){const [o,b]=layer===2?['sheet2','shb2']:['sheet','shb'];$(b).innerHTML=html;$(o).classList.add('show')}
+function closeSheet(layer){$(layer===2?'sheet2':'sheet').classList.remove('show');if(layer!==2){F={};CUR=null}else if(CUR)CUR()}
+function closeAll(){['sheet','sheet2','short','dlg'].forEach(i=>$(i).classList.remove('show'));F={}}
+let CUR=null,dlgRes=null;
+function uiDialog(html){return new Promise(r=>{dlgRes=r;$('dlgb').innerHTML=html;$('dlg').classList.add('show')})}
+function dialogOk(v){$('dlg').classList.remove('show');const r=dlgRes;dlgRes=null;r&&r(v)}
+function dialogCancel(){dialogOk(null)}
+function notify(msg){return uiDialog(`<div style="white-space:pre-line">${esc(msg)}</div><div class="ft"><button class="btn k" onclick="dialogOk(true)">ตกลง</button></div>`)}
+function askConfirm(msg,ok='ยืนยัน'){return uiDialog(`<div style="white-space:pre-line">${esc(msg)}</div><div class="ft"><button class="btn" onclick="dialogOk(false)">ยกเลิก</button><button class="btn k" onclick="dialogOk(true)">${esc(ok)}</button></div>`)}
+function askNum(title,def){return uiDialog(`<h3>${esc(title)}</h3><input id="dlgIn" class="in num" type="number" inputmode="numeric" min="0" value="${def}" onfocus="this.select()"><div class="ft"><button class="btn" onclick="dialogOk(null)">ยกเลิก</button><button class="btn k" onclick="dialogOk(Number($('dlgIn').value)||0)">บันทึก</button></div>`).then(v=>v)}
+function askText(title,def){return uiDialog(`<h3>${esc(title)}</h3><input id="dlgIn" class="in" value="${esc(def)}"><div class="ft"><button class="btn" onclick="dialogOk(null)">ยกเลิก</button><button class="btn k" onclick="dialogOk($('dlgIn').value)">บันทึก</button></div>`)}
+function showShortfall(need,label){
+  $('shortb').innerHTML=`<h3>เงินสดไม่พอ</h3><div>${esc(label||'รายการนี้')} ขาดอีก <b class="neg num">${money(need)}</b><br><span class="mute">${S.fast?'ในทางด่วนกู้เงินไม่ได้':'กู้เงินธนาคารได้ (ดอกเบี้ย 10% ต่อเดือน เพิ่มในรายจ่าย)'}</span></div><div class="ft"><button class="btn" onclick="$('short').classList.remove('show')">ปิด</button>${S.fast?'':`<button class="btn k" onclick="$('short').classList.remove('show');openLoan(${Math.ceil(need/1000)*1000})">กู้เงินธนาคาร</button>`}</div>`;
+  $('short').classList.add('show')}
+
+// ---------- แก้ไขช่องในงบ ----------
+const getP=p=>p.split('.').reduce((o,k)=>o[k],S);
+async function editField(path,label){const v=await askNum(label,getP(path));if(v===null)return;snap();const ks=path.split('.'),k=ks.pop(),o=ks.reduce((o,k)=>o[k],S);o[k]=Math.max(0,Math.round(v));commit(`แก้ ${label} เป็น ${money(o[k])}`)}
+async function editText(key,label){const v=await askText(label,S[key]);if(v===null)return;S[key]=v.trim();save();render()}
+
+// ---------- เริ่มเกม ----------
+function pickProf(id){PICK=id;render()}
+function startGame(){
+  const n=($('pName')||{}).value||'',a=($('pAud')||{}).value||'';
+  const p=PICK==='custom'?null:PROFS.find(x=>x.id===PICK);
+  if(!PICK){notify('เลือกอาชีพก่อน');return}
+  const o=blank();o.started=true;o.name=n.trim();o.auditor=a.trim();
+  if(p){o.profId=p.id;o.profName=p.name;o.salary=p.salary;o.exp={...p.exp};o.childCost=p.childCost;o.cash=p.cash;o.liab={...p.liab}}
+  else{o.profId='custom';o.profName='กำหนดเอง'}
+  S=o;UNDO=[];log(`เริ่มเกม อาชีพ ${o.profName}`);save();render()}
+async function resetAll(){if(!await askConfirm('เริ่มใหม่ทั้งหมด? ข้อมูลเกมนี้จะถูกลบ','เริ่มใหม่'))return;S=blank();UNDO=[];PICK=null;save();closeAll();render()}
+
+// ---------- render ----------
+const grp=(kind)=>S.assets.filter(a=>kind==='stock'?a.kind==='stock':kind==='realestate'?a.kind==='realestate':a.kind==='business'||a.kind==='other');
+function rEd(label,path,sub,cls=''){const v=getP(path);return `<button class="row ed" onclick="editField('${path}','${label.replace(/'/g,'')}')"><span class="l">${esc(label)}${sub?`<small>${sub}</small>`:''}</span><b class="num ${cls}">${fmt(v)}</b></button>`}
+function rIn(label,val,sub,cls='',click=''){return `<button class="row ${click?'ed':''}" ${click?`onclick="${click}"`:''}><span class="l">${esc(label)}${sub?`<small>${sub}</small>`:''}</span><b class="num ${cls}">${fmt(val)}</b></button>`}
+const names=list=>list.map(a=>esc(a.name)).join(', ');
+
+function renderSetup(){
+  const p=PICK&&PICK!=='custom'?PROFS.find(x=>x.id===PICK):null;
+  let prev='';
+  if(p){const w=profCheck(p),t=expSum(p.exp);
+    prev=`<div class="box" style="margin-top:10px"><div class="hdr"><b>${p.name}</b><span class="mute">เงินเก็บ ${money(p.cash)}</span></div>
+    <div class="two" style="margin-top:6px"><div>เงินเดือน<br><b class="num">${money(p.salary)}</b></div><div>รายจ่ายรวม<br><b class="num">${money(t)}</b></div><div>เงินคงเหลือ/เดือน<br><b class="num pos">${money(p.salary-t)}</b></div><div>ค่าเลี้ยงลูก/คน<br><b class="num">${money(p.childCost)}</b></div></div>
+    ${w.length?`<div class="warn"><b>ตรวจกับการ์ดจริง:</b> ${w.join(' · ')} — เป็นไปได้ว่าอ่านค่าจากภาพคลาดเคลื่อน หรือการ์ดพิมพ์ผิด แก้ได้โดยแตะช่องในงบหลังเริ่มเกม</div>`:`<div class="ok">ตัวเลขรวมตรงกับที่พิมพ์ในการ์ด</div>`}</div>`}
+  return `<div class="hdr" style="margin-bottom:10px"><div class="t">Cashflow • งบการเงินผู้เล่น</div></div>
+  <div class="box"><label class="lab" style="margin-top:0">ชื่อผู้เล่น</label><input id="pName" class="in" placeholder="เช่น จำรัส">
+  <label class="lab">ผู้ตรวจสอบ (ผู้เล่นทางขวา)</label><input id="pAud" class="in" placeholder="ชื่อผู้เล่นทางขวา">
+  <label class="lab">เลือกอาชีพ (ตามการ์ดอาชีพ)</label>
+  <div class="chips">${PROFS.map(x=>`<button class="btn sm ${PICK===x.id?'on':''}" onclick="pickProf('${x.id}')">${x.name}</button>`).join('')}<button class="btn sm ${PICK==='custom'?'on':''}" onclick="pickProf('custom')">กำหนดเอง</button></div>${prev}
+  <div class="ft"><button class="btn k" onclick="startGame()">เริ่มเล่น</button></div></div>`}
+
+function render(){
+  if(S.started&&S.fast){renderFast();return}
+  if(!S.started){$('app').innerHTML=renderSetup();return}
+  const c=calc(),stocks=grp('stock'),res=grp('realestate'),biz=grp('biz');
+  const intL=S.assets.filter(a=>a.kind==='stock'&&a.incType==='interest'&&incomeOf(a)>0),divL=S.assets.filter(a=>a.kind==='stock'&&a.incType!=='interest'&&a.incType!=='none'&&incomeOf(a)>0);
+  const bizA=S.assets.filter(a=>a.kind==='business'||a.kind==='other');
+  const prog=c.expenses>0?Math.min(100,Math.round(c.passive/c.expenses*100)):100;
+  const out=c.passive>c.expenses&&c.passive>0;
+  const chips=[S.children?`<span class="tag">ลูก ${S.children}</span>`:'',S.charityTurns?`<span class="tag" onclick="useTurn('charityTurns')" style="cursor:pointer">การกุศล: ทอยลูกเต๋า 1–2 ลูก เหลือ ${S.charityTurns} ตา ✓</span>`:'',S.skip?`<span class="tag" onclick="useTurn('skip')" style="cursor:pointer;border-color:#b91c1c;color:#b91c1c">ตกงาน: ข้ามอีก ${S.skip} ตา ✓</span>`:''].join('');
+  const A=a=>{
+    if(a.kind==='stock')return `<button class="row ed" onclick="openAsset(${a.id})"><span class="l">${esc(a.name)}<small>${fmt(a.qty)} หุ้น • ทุนเฉลี่ย ${fmt(a.cost/a.qty)}/หุ้น${a.divUnit?` • ${a.incType==='interest'?'ดอกเบี้ย':'ปันผล'} ${fmt(a.divUnit)}/หุ้น`:''}</small></span><b class="num">${fmt(a.cost)}</b></button>`;
+    return `<button class="row ed" onclick="openAsset(${a.id})"><span class="l">${esc(a.name)}<small>ราคา ${fmt(a.price)}${a.mortgage?` • จำนอง ${fmt(a.mortgage)}`:''} • รายได้ ${fmt(a.income)}/ด.</small></span><b class="num">${fmt(a.cost)}</b></button>`};
+  const spent=S.spent.slice(0,8).map(x=>`<div class="row"><span class="l">${esc(x.name)}<small>${esc(x.t)}</small></span><b class="num neg">-${fmt(x.amt)}</b></div>`).join('');
+  $('app').innerHTML=`
+  <div class="hdr"><div><div class="t">${esc(S.profName)} <span class="mute" style="font-weight:400">/ ${esc(S.name||'ผู้เล่น')}</span></div><div class="goal">เป้าหมาย: สร้างรายได้จากทรัพย์สินให้มากกว่ารายจ่ายรวม</div></div>
+  <div class="chips"><button class="btn sm" onclick="editText('name','ชื่อผู้เล่น')">ชื่อ</button><button class="btn sm" onclick="undo()">↶ ย้อนกลับ</button><button class="btn sm" onclick="openHistory()">ประวัติ</button><button class="btn sm" onclick="resetAll()">เริ่มใหม่</button></div></div>
+  <div class="stats" style="margin-top:10px">
+    <div class="stat"><div class="k">เงินสด</div><div class="v num ${sgn(S.cash)}">${money(S.cash)}</div></div>
+    <div class="stat"><div class="k">Payday / เดือน</div><div class="v num ${sgn(c.net)}">${money(c.net)}</div></div>
+    <div class="stat"><div class="k">รายได้ทรัพย์สิน</div><div class="v num">${money(c.passive)}</div></div></div>
+  <div style="margin-top:8px"><div class="bar"><i style="width:${prog}%"></i></div><div class="goal" style="margin-top:3px">รายได้จากทรัพย์สิน ${fmt(c.passive)} / รายจ่ายรวม ${fmt(c.expenses)} (${prog}%) ${chips}</div></div>
+  ${out?`<div class="ok" style="margin-top:8px"><b>ออกจากสนามแข่งหนูได้แล้ว</b> — รายได้จากทรัพย์สินมากกว่ารายจ่ายรวม<br>รับเงิน 100 × รายได้ทรัพย์สิน = <b class="num">${money(c.passive*100)}</b> (เป็นเงินที่ได้รับเมื่อผ่านช่อง CASHFLOW Day ด้วย) • เป้าหมายใหม่ = จำนวนนี้ + 500,000 บาท • ในสนามเร็วกู้เงินไม่ได้<div class="ft"><button class="btn k" onclick="exitRace()">ออกสู่ทางด่วน</button></div></div>`:''}
+  <div class="top"></div>
+  <div class="btns">
+    <button class="btn k" onclick="openCard('small')">โอกาสเล็ก</button>
+    <button class="btn k" onclick="openCard('big')">โอกาสใหญ่</button>
+    <button class="btn k" onclick="openMarket()">ซื้อขาย</button>
+    <button class="btn k" onclick="openPay()">จ่ายซะ</button></div>
+  <div class="btns" style="margin-top:8px">
+    <button class="btn" onclick="payday()">Payday</button>
+    <button class="btn" onclick="openBaby()">มีลูก</button>
+    <button class="btn" onclick="openCharity()">บริจาค</button>
+    <button class="btn" onclick="openDownsize()">ตกงาน</button></div>
+  <div class="btns" style="margin-top:8px;grid-template-columns:repeat(3,1fr)">
+    <button class="btn" onclick="openLoan()">กู้เงิน</button>
+    <button class="btn" onclick="openPayoff()">จ่ายหนี้</button>
+    <button class="btn" onclick="openBankrupt()">ล้มละลาย</button></div>
+
+  <div class="grid g2" style="margin-top:12px">
+   <div class="grid">
+    <div class="box"><div class="pill">รายรับ</div>
+      ${rEd('เงินเดือน','salary')}
+      ${rIn('ดอกเบี้ย',c.interest,names(intL))}
+      ${rIn('เงินปันผล',c.dividend,names(divL))}
+      ${rIn('อสังหาริมทรัพย์',c.re,names(res))}
+      ${rIn('ธุรกิจ / อื่นๆ',c.biz,names(bizA))}
+      <div class="goal" style="margin-top:4px">รายได้จากทรัพย์สิน = ดอกเบี้ย + เงินปันผล + อสังหาฯ + ธุรกิจ</div></div>
+    <div class="box"><div class="pill">รายจ่าย</div>
+      ${EXP_ROWS.map(([k,l])=>rEd(l,'exp.'+k)).join('')}
+      ${rIn(`ค่าเลี้ยงดูลูก (${S.children} คน)`,c.childT,S.children?`${fmt(S.childCost)} ต่อคน`:'')}
+      ${rIn('ดอกเบี้ยเงินกู้ธนาคาร',c.loanInt,S.loan?`เงินกู้ ${fmt(S.loan)} × 10%`:'')}</div>
+   </div>
+   <div class="grid" style="align-content:start">
+    <div class="box">
+      ${rIn('รายได้จากทรัพย์สิน',c.passive)}
+      <div class="bigrow"><span>รายรับรวม</span><span class="num">${fmt(c.income)}</span></div></div>
+    <div class="box">
+      ${rEd('ค่าเลี้ยงดูลูกต่อคน','childCost')}
+      ${rIn('จำนวนลูก (เริ่มต้น 0)',S.children,'สูงสุด 3 คน')}
+      <div class="bigrow"><span>รายจ่ายรวม</span><span class="num">${fmt(c.expenses)}</span></div>
+      <div class="bigrow" style="border-top-width:2px"><span>เงินคงเหลือต่อเดือน</span><span class="num ${sgn(c.net)}">${fmt(c.net)}</span></div></div>
+    ${spent?`<div class="box"><div class="pill">รายจ่ายก้อน (จ่ายครั้งเดียว)</div>${spent}</div>`:''}
+   </div></div>
+
+  <div class="grid g2" style="margin-top:10px">
+   <div class="box"><div class="pill">ทรัพย์สิน</div>
+     ${rEd('เงินเก็บ','cash')}
+     <span class="lab">หุ้น / กองทุน / หุ้นกู้</span>${stocks.map(A).join('')||'<div class="mute" style="padding:4px 2px">—</div>'}
+     <span class="lab">อสังหาริมทรัพย์ (เงินดาวน์)</span>${res.map(A).join('')||'<div class="mute" style="padding:4px 2px">—</div>'}
+     <span class="lab">ธุรกิจ / อื่นๆ (เงินลงทุน)</span>${bizA.map(A).join('')||'<div class="mute" style="padding:4px 2px">—</div>'}</div>
+   <div class="box"><div class="pill">หนี้สิน</div>
+     ${LIAB_ROWS.map(([k,l])=>rEd(l,'liab.'+k)).join('')}
+     ${rIn('เงินจดจำนองอสังหาริมทรัพย์',c.reDebt)}
+     ${rIn('เงินกู้ลงทุนในธุรกิจ',c.bizDebt)}
+     ${rIn('เงินกู้ธนาคาร',S.loan,'','',"openLoan()")}
+     <div class="bigrow"><span>หนี้รวม</span><span class="num">${fmt(c.liabTotal)}</span></div></div>
+  </div>`;
+}
+function useTurn(k){snap();S[k]=Math.max(0,S[k]-1);save();render()}
+function openHistory(){openSheet(`<h3>ประวัติ <button class="x" onclick="closeSheet()">✕</button></h3>${S.logs.map(l=>`<div class="log"><span class="mute">${l.t}</span> ${esc(l.m)}</div>`).join('')||'<div class="mute">ยังไม่มีรายการ</div>'}`)}
+
+// ---------- Payday / เหตุการณ์ ----------
+function payday(){const c=calc();
+  if(c.net<0&&S.cash+c.net<0){showShortfall(-(S.cash+c.net),'Payday (เงินคงเหลือติดลบ)');return}
+  snap();S.cash+=c.net;commit(`Payday ${c.net>=0?'+':''}${fmt(c.net)} → เงินสด ${fmt(S.cash)}`)}
+async function openBaby(){
+  if(S.children>=3){notify('มีลูกได้สูงสุด 3 คน');return}
+  if(!await askConfirm(`มีลูกคนที่ ${S.children+1}\nรายจ่ายเพิ่ม ${money(S.childCost)} ต่อเดือน`,'ยืนยัน'))return;
+  snap();S.children++;commit(`มีลูก (รวม ${S.children} คน) รายจ่าย +${fmt(S.childCost)}`)}
+async function openCharity(){const c=calc(),amt=Math.round(c.income*0.1);
+  if(!await askConfirm(`บริจาค 10% ของรายรับรวม = ${money(amt)}\nได้ทอยลูกเต๋า 1 หรือ 2 ลูก ในอีก 3 ตาถัดไป`,'บริจาค'))return;
+  if(hasShortfall(amt,'บริจาค 10%'))return;
+  snap();S.cash-=amt;S.charityTurns=3;S.spent.unshift({name:'บริจาคการกุศล 10%',amt,t:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})});commit(`บริจาค 10% -${fmt(amt)}`)}
+async function openDownsize(){const c=calc();
+  if(!await askConfirm(`ตกงาน: จ่ายรายจ่ายรวม ${money(c.expenses)} และข้ามไป 2 ตา\n(เสียสิทธิ์การบริจาค)`,'ยืนยัน'))return;
+  if(hasShortfall(c.expenses,'ตกงาน (จ่ายรายจ่ายรวม)'))return;
+  snap();S.cash-=c.expenses;S.skip=2;S.charityTurns=0;S.spent.unshift({name:'ตกงาน (จ่ายรายจ่ายรวม)',amt:c.expenses,t:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})});commit(`ตกงาน -${fmt(c.expenses)} ข้าม 2 ตา`)}
+
+// ---------- จ่ายซะ ----------
+function openPay(prefName=''){
+  CUR=null;
+  openSheet(`<h3>จ่ายซะ (จ่ายครั้งเดียว) <button class="x" onclick="closeSheet()">✕</button></h3>
+  <div class="chips"><button class="btn sm" onclick="$('pyN').value='กินข้าวกับเพื่อน'">กินข้าวกับเพื่อน</button><button class="btn sm" onclick="$('pyN').value='ผู้เช่าทำลายทรัพย์สิน'">ผู้เช่าทำลายทรัพย์สิน</button><button class="btn sm" onclick="$('pyN').value='ท่อน้ำทิ้งแตก'">ท่อน้ำทิ้งแตก</button></div>
+  <label class="lab">ชื่อรายการ</label><input id="pyN" class="in" value="${esc(prefName)}" placeholder="ตามการ์ด">
+  <label class="lab">จำนวนเงินที่ต้องจ่าย</label><input id="pyA" class="in num" type="number" inputmode="numeric" oninput="payCalc()" onfocus="this.select()">
+  <div class="calc" id="calc"></div>
+  <div class="ft"><button class="btn k" onclick="doPay()">จ่าย</button></div>`);
+  CUR=payCalc;payCalc()}
+function payCalc(){const a=num('pyA');$('calc').innerHTML=`<div><span>เงินสด</span><b class="num">${fmt(S.cash)} → <span class="${sgn(S.cash-a)}">${fmt(S.cash-a)}</span></b></div>`}
+function doPay(){const a=num('pyA'),n=val('pyN').trim()||'จ่ายซะ';if(!a){notify('ใส่จำนวนเงิน');return}
+  if(hasShortfall(a,n))return;
+  snap();S.cash-=a;S.spent.unshift({name:n,amt:a,t:new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})});closeSheet();commit(`จ่ายซะ: ${n} -${fmt(a)}`)}
+
+// ---------- การ์ดโอกาสเล็ก / ใหญ่ ----------
+const SUBS={small:[['stock','หุ้น'],['pref','หุ้นบุริมสิทธิ'],['split','หุ้นแตกพาร์'],['asset','ทรัพย์สิน / ธุรกิจ'],['pay','ต้องจ่าย']],big:[['asset','อสังหาฯ / ธุรกิจ'],['stock','หุ้น'],['pay','ต้องจ่าย']]};
+function openCard(g){F={group:g,sub:SUBS[g][0][0],mode:'buy'};drawCard()}
+function setSub(s){F.sub=s;F.mode='buy';drawCard()}
+function setMode(m){F.mode=m;drawCard()}
+function drawCard(){
+  const title=F.group==='small'?'โอกาสเล็ก (ไม่เกิน 50,000)':'โอกาสใหญ่ (60,000 ขึ้นไป)';
+  const tabs=`<div class="sub">${SUBS[F.group].map(([k,l])=>`<button class="btn sm ${F.sub===k?'on':''}" onclick="setSub('${k}')">${l}</button>`).join('')}</div>`;
+  let body='';
+  if(F.sub==='pay'){closeSheet();openPay();return}
+  if(F.sub==='split')body=splitForm();
+  else if(F.sub==='asset')body=assetForm();
+  else body=stockForm(F.sub==='pref');
+  openSheet(`<h3>${title} <button class="x" onclick="closeSheet()">✕</button></h3>${tabs}${body}`);
+  CUR=F.sub==='split'?splitCalc:F.sub==='asset'?assetCalc:stockCalc;CUR()}
+const held=()=>S.assets.filter(a=>a.kind==='stock');
+function stockForm(pref){
+  const hs=held(),buy=F.mode==='buy';
+  return `<div class="chips"><button class="btn sm ${buy?'on':''}" onclick="setMode('buy')">ซื้อ</button><button class="btn sm ${!buy?'on':''}" onclick="setMode('sell')">ขาย</button></div>
+  ${buy?`<label class="lab">ชื่อหุ้น / กองทุน</label><input id="sN" class="in" placeholder="ตามการ์ด" list="hl"><datalist id="hl">${hs.map(a=>`<option value="${esc(a.name)}">`).join('')}</datalist>`
+  :`<label class="lab">เลือกหุ้นที่ถืออยู่</label><select id="sSel" class="in" onchange="stockCalc()">${hs.map(a=>`<option value="${a.id}">${esc(a.name)} (${fmt(a.qty)} หุ้น)</option>`).join('')||'<option value="">— ไม่มีหุ้น —</option>'}</select>`}
+  <div class="two"><div><label class="lab">ราคาซื้อขายวันนี้ / หุ้น</label><input id="sP" class="in num" type="number" inputmode="numeric" oninput="stockCalc()" onfocus="this.select()"></div>
+  <div><label class="lab">จำนวนหุ้น</label><input id="sQ" class="in num" type="number" inputmode="numeric" value="1" oninput="stockCalc()" onfocus="this.select()"></div></div>
+  ${buy?`<div class="two"><div><label class="lab">${pref?'ปันผล':'ปันผล / ดอกเบี้ย'} บาท/หุ้น/เดือน</label><input id="sD" class="in num" type="number" inputmode="numeric" value="${pref?100:0}" oninput="stockCalc()" onfocus="this.select()"></div>
+  <div><label class="lab">ประเภทรายได้</label><select id="sT" class="in" onchange="stockCalc()"><option value="none" ${pref?'':'selected'}>ไม่มีเงินปันผล</option><option value="dividend" ${pref?'selected':''}>เงินปันผล</option><option value="interest">ดอกเบี้ย (กองทุน/หุ้นกู้)</option></select></div></div>`:''}
+  <label class="lab">ช่วงราคาบนการ์ด (บันทึกช่วยจำ ไม่บังคับ)</label><div class="two"><input id="sR1" class="in num" type="number" placeholder="ต่ำสุด"><input id="sR2" class="in num" type="number" placeholder="สูงสุด"></div>
+  <div class="calc" id="calc"></div>
+  <div class="ft"><button class="btn k" onclick="doStock()">${buy?'ซื้อ':'ขาย'}</button></div>`}
+function stockCalc(){const p=num('sP'),q=num('sQ'),c=calc();
+  if(F.mode==='buy'){const d=(val('sT')==='none'?0:num('sD'))*q,cost=p*q;
+    $('calc').innerHTML=`<div><span>ต้องจ่าย</span><b class="num">${money(cost)}</b></div><div><span>เงินสด</span><b class="num">${fmt(S.cash)} → <span class="${sgn(S.cash-cost)}">${fmt(S.cash-cost)}</span></b></div><div><span>Payday</span><b class="num">${fmt(c.net)} → ${fmt(c.net+d)}</b></div>`}
+  else{const a=S.assets.find(x=>x.id==val('sSel'));const sq=a?Math.min(q,a.qty):0,get=p*sq,di=a?(a.divUnit||0)*sq:0,basis=a?a.cost*sq/a.qty:0;
+    $('calc').innerHTML=a?`<div><span>ได้รับ</span><b class="num">${money(get)}</b></div><div><span>กำไร / ขาดทุน</span><b class="num ${sgn(get-basis)}">${money(get-basis)}</b></div><div><span>เงินสด</span><b class="num">${fmt(S.cash)} → ${fmt(S.cash+get)}</b></div><div><span>Payday</span><b class="num">${fmt(c.net)} → ${fmt(c.net-di)}</b></div>`:'<div>ไม่มีหุ้นให้ขาย</div>'}}
+function doStock(){
+  const p=num('sP'),q=num('sQ');if(!p||!q){notify('ใส่ราคาและจำนวนหุ้น');return}
+  if(F.mode==='buy'){const n=val('sN').trim();if(!n){notify('ใส่ชื่อหุ้น');return}
+    const cost=p*q;if(hasShortfall(cost,`ซื้อหุ้น ${n}`))return;
+    snap();const it=val('sT'),du=it==='none'?0:num('sD');
+    let a=S.assets.find(x=>x.kind==='stock'&&x.name===n&&(x.divUnit||0)===du&&x.incType===it);
+    if(a){a.qty+=q;a.cost+=cost}else S.assets.push({id:S.uid++,kind:'stock',name:n,qty:q,cost,divUnit:du,incType:it});
+    S.cash-=cost;closeSheet();commit(`ซื้อหุ้น ${n} ${fmt(q)} หุ้น @${fmt(p)} = -${fmt(cost)}`)}
+  else{const a=S.assets.find(x=>x.id==val('sSel'));if(!a){notify('ไม่มีหุ้นให้ขาย');return}
+    if(q>a.qty){notify(`มีหุ้นแค่ ${fmt(a.qty)} หุ้น`);return}
+    snap();const get=p*q;a.cost-=a.cost*q/a.qty;a.qty-=q;if(a.qty<=0)S.assets=S.assets.filter(x=>x!==a);
+    S.cash+=get;closeSheet();commit(`ขายหุ้น ${a.name} ${fmt(q)} หุ้น @${fmt(p)} = +${fmt(get)}`)}}
+function splitForm(){const hs=held();
+  return `<label class="lab">หุ้นที่ถืออยู่</label><select id="spSel" class="in" onchange="splitCalc()">${hs.map(a=>`<option value="${a.id}">${esc(a.name)} (${fmt(a.qty)} หุ้น)</option>`).join('')||'<option value="">— ไม่มีหุ้น —</option>'}</select>
+  <label class="lab">ตัวคูณจำนวนหุ้น</label><div class="chips"><button class="btn sm" onclick="$('spM').value=2;splitCalc()">×2 (แตกพาร์)</button><button class="btn sm" onclick="$('spM').value=0.5;splitCalc()">÷2 (รวมพาร์)</button></div>
+  <input id="spM" class="in num" type="number" step="0.5" value="2" oninput="splitCalc()">
+  <div class="calc" id="calc"></div><div class="ft"><button class="btn k" onclick="doSplit()">ยืนยัน (ไม่ต้องจ่ายเงิน)</button></div>`}
+function splitCalc(){const a=S.assets.find(x=>x.id==val('spSel')),m=Number(val('spM'))||0;
+  $('calc').innerHTML=a?`<div><span>จำนวนหุ้น</span><b class="num">${fmt(a.qty)} → ${fmt(Math.floor(a.qty*m))}</b></div><div><span>รายได้รวมจากหุ้นนี้</span><b class="num">${fmt(incomeOf(a))} (คงเดิม)</b></div>`:'<div>ไม่มีหุ้น</div>'}
+function doSplit(){const a=S.assets.find(x=>x.id==val('spSel')),m=Number(val('spM'))||0;if(!a||m<=0){notify('เลือกหุ้นและตัวคูณ');return}
+  snap();const old=a.qty;a.qty=Math.floor(a.qty*m);if(a.qty<=0){S.assets=S.assets.filter(x=>x!==a)}else a.divUnit=(a.divUnit||0)*old/a.qty;
+  closeSheet();commit(`หุ้น ${a.name} ปรับจำนวน ×${m} (${fmt(old)} → ${fmt(a.qty)} หุ้น)`)}
+function assetForm(){
+  return `<label class="lab">ชื่อทรัพย์สิน / ธุรกิจ</label><input id="aN" class="in" placeholder="ตามการ์ด">
+  <label class="lab">ประเภท</label><select id="aK" class="in"><option value="realestate">อสังหาริมทรัพย์</option><option value="business">ธุรกิจ</option><option value="other">อื่นๆ (ทอง ฯลฯ)</option></select>
+  <div class="two"><div><label class="lab">ราคา</label><input id="aP" class="in num" type="number" inputmode="numeric" oninput="assetCalc(1)" onfocus="this.select()"></div>
+  <div><label class="lab">เงินดาวน์ / เงินลงทุน</label><input id="aD" class="in num" type="number" inputmode="numeric" oninput="assetCalc(1)" onfocus="this.select()"></div></div>
+  <div class="two"><div><label class="lab">จดจำนอง / เงินกู้</label><input id="aM" class="in num" type="number" inputmode="numeric" oninput="assetCalc(2)" onfocus="this.select()"></div>
+  <div><label class="lab">รายได้ต่อเดือน (Cash flow)</label><input id="aI" class="in num" type="number" inputmode="numeric" value="0" oninput="assetCalc(2)" onfocus="this.select()"></div></div>
+  <label class="lab">ช่วงราคาขายบนการ์ด (ช่วยจำ ไม่บังคับ)</label><div class="two"><input id="aR1" class="in num" type="number" placeholder="ต่ำสุด"><input id="aR2" class="in num" type="number" placeholder="สูงสุด"></div>
+  <div class="calc" id="calc"></div>
+  <div class="ft"><button class="btn k" onclick="doAsset()">ซื้อ</button></div>`}
+function assetCalc(src){
+  if(src===1&&$('aM')){$('aM').value=Math.max(0,num('aP')-num('aD'))||''}
+  const d=num('aD'),i=num('aI'),c=calc(),roi=d?Math.round(i*12/d*100):0;
+  if(!$('calc'))return;
+  $('calc').innerHTML=`<div><span>จ่ายเงินสด (เงินดาวน์)</span><b class="num">${money(d)}</b></div><div><span>เงินสด</span><b class="num">${fmt(S.cash)} → <span class="${sgn(S.cash-d)}">${fmt(S.cash-d)}</span></b></div><div><span>Payday</span><b class="num">${fmt(c.net)} → ${fmt(c.net+i)}</b></div><div><span>ROI (รายได้×12 ÷ เงินดาวน์)</span><b class="num">${roi}%</b></div>`}
+function doAsset(){const n=val('aN').trim(),p=num('aP'),d=num('aD'),m=num('aM'),i=num('aI');
+  if(!n){notify('ใส่ชื่อทรัพย์สิน');return}if(!p&&!d){notify('ใส่ราคาหรือเงินดาวน์');return}
+  if(hasShortfall(d,`ซื้อ ${n}`))return;
+  snap();const r1=num('aR1'),r2=num('aR2');
+  S.assets.push({id:S.uid++,kind:val('aK'),name:n,price:p||d,cost:d,mortgage:m,income:i,note:r1||r2?`ขายได้ ${fmt(r1)}–${fmt(r2)}`:''});
+  S.cash-=d;closeSheet();commit(`ซื้อ ${n} ราคา ${fmt(p)} จ่ายดาวน์ -${fmt(d)} รายได้ +${fmt(i)}/ด.`)}
+
+// ---------- รายละเอียดทรัพย์สิน ----------
+function openAsset(id){const a=S.assets.find(x=>x.id===id);if(!a)return;CUR=null;
+  const st=a.kind==='stock';
+  openSheet(`<h3>${esc(a.name)} <button class="x" onclick="closeSheet()">✕</button></h3>
+  <div class="box">${st?`<div class="row"><span>จำนวน</span><b class="num">${fmt(a.qty)} หุ้น</b></div><div class="row"><span>เงินลงทุนรวม</span><b class="num">${fmt(a.cost)}</b></div><div class="row"><span>${a.incType==='interest'?'ดอกเบี้ย':'ปันผล'} / หุ้น / เดือน</span><b class="num">${fmt(a.divUnit)}</b></div>`
+  :`<div class="row"><span>ราคา</span><b class="num">${fmt(a.price)}</b></div><div class="row"><span>เงินดาวน์ / ลงทุน</span><b class="num">${fmt(a.cost)}</b></div><div class="row"><span>จำนอง / เงินกู้</span><b class="num">${fmt(a.mortgage)}</b></div>`}
+  <div class="row"><span>รายได้ต่อเดือน</span><b class="num">${fmt(incomeOf(a))}</b></div>${a.note?`<div class="row"><span>หมายเหตุ</span><span>${esc(a.note)}</span></div>`:''}</div>
+  <div class="ft"><button class="btn" onclick="closeSheet();openMarket('sell',${id})">ขาย</button>${!st&&a.mortgage?`<button class="btn" onclick="closeSheet();openPayoff(${id})">ชำระจำนอง</button>`:''}</div>
+  <div class="ft"><button class="btn" onclick="editAssetIncome(${id})">แก้รายได้</button><button class="btn" onclick="delAsset(${id})">ลบ (แก้ที่กรอกผิด)</button></div>`)}
+async function editAssetIncome(id){const a=S.assets.find(x=>x.id===id);const v=await askNum(st(a)?'รายได้ต่อหุ้นต่อเดือน':'รายได้ต่อเดือน',st(a)?a.divUnit:a.income);if(v===null)return;snap();if(st(a))a.divUnit=Math.max(0,v);else a.income=Math.max(0,Math.round(v));closeSheet();commit(`แก้รายได้ ${a.name}`)}
+const st=a=>a.kind==='stock';
+async function delAsset(id){const a=S.assets.find(x=>x.id===id);if(!await askConfirm(`ลบ ${a.name} ออกจากงบ? (ไม่มีการคืนเงินสด ใช้เมื่อกรอกผิด)`,'ลบ'))return;snap();S.assets=S.assets.filter(x=>x.id!==id);closeSheet();commit(`ลบรายการ ${a.name}`)}
+
+// ---------- ซื้อขาย (การ์ดตลาด) ----------
+function openMarket(tab,pre){F={tab:tab||'sell',pre:pre||null};drawMarket()}
+function mTab(t){F.tab=t;F.pre=null;drawMarket()}
+function drawMarket(){
+  const tabs=[['sell','ขายทรัพย์สิน'],['ret','คืนธนาคาร'],['adj','ปรับรายได้']];
+  const opts=(f)=>S.assets.filter(f).map(a=>`<option value="${a.id}" ${F.pre===a.id?'selected':''}>${esc(a.name)}${st(a)?` (${fmt(a.qty)} หุ้น)`:''}</option>`).join('')||'<option value="">— ไม่มีรายการ —</option>';
+  let body='';
+  if(F.tab==='sell')body=`<div class="goal">เช่น “ต้องการซื้อห้างขนาดเล็ก 1,000,000” — ทุกคนที่เป็นเจ้าของขายได้ในราคาที่ระบุ</div>
+   <label class="lab">ทรัพย์สินที่จะขาย</label><select id="mSel" class="in" onchange="mCalc()">${opts(()=>true)}</select>
+   <div class="two"><div><label class="lab">ราคาที่ขายได้ (ทั้งก้อน / ต่อหุ้นถ้าเป็นหุ้น)</label><input id="mP" class="in num" type="number" inputmode="numeric" oninput="mCalc()" onfocus="this.select()"></div><div><label class="lab">จำนวนหุ้น (เฉพาะหุ้น)</label><input id="mQ" class="in num" type="number" value="1" oninput="mCalc()"></div></div>
+   <div class="calc" id="calc"></div><div class="ft"><button class="btn k" onclick="doSell()">ขาย</button></div>`;
+  if(F.tab==='ret')body=`<div class="goal">เช่น วิกฤติเงินเฟ้อ — คืนทรัพย์สินให้ธนาคาร รับเงินดาวน์คืน ลบรายได้และจำนองออก</div>
+   <label class="lab">รายการที่คืน</label><select id="mSel" class="in" onchange="mCalc()">${opts(a=>!st(a))}</select>
+   <label class="lab">เงินที่ได้คืน</label><input id="mP" class="in num" type="number" inputmode="numeric" oninput="mCalc()" onfocus="this.select()">
+   <div class="chips" style="margin-top:6px"><button class="btn sm" onclick="retFull()">เท่าเงินดาวน์</button></div>
+   <div class="calc" id="calc"></div><div class="ft"><button class="btn k" onclick="doReturn()">คืนธนาคาร</button></div>`;
+  if(F.tab==='adj')body=`<div class="goal">เช่น ธุรกิจขนาดย่อมขยายตัว +2,500 ต่อธุรกิจ ให้ทุกคนที่เป็นเจ้าของ / ดอกเบี้ยเพิ่มขึ้น</div>
+   <label class="lab">ใช้กับ</label><select id="mK" class="in" onchange="mCalc()"><option value="business">ทุกธุรกิจ</option><option value="realestate">ทุกอสังหาฯ</option><option value="other">ทุกรายการอื่นๆ</option>${S.assets.filter(a=>!st(a)).map(a=>`<option value="id${a.id}">เฉพาะ ${esc(a.name)}</option>`).join('')}</select>
+   <label class="lab">จำนวนที่เปลี่ยน / รายการ / เดือน (ใส่ - เพื่อลด)</label><input id="mP" class="in num" type="number" inputmode="numeric" oninput="mCalc()" onfocus="this.select()">
+   <div class="calc" id="calc"></div><div class="ft"><button class="btn k" onclick="doAdj()">ปรับ</button></div>`;
+  openSheet(`<h3>ซื้อขาย <button class="x" onclick="closeSheet()">✕</button></h3><div class="sub">${tabs.map(([k,l])=>`<button class="btn sm ${F.tab===k?'on':''}" onclick="mTab('${k}')">${l}</button>`).join('')}</div>${body}`);
+  CUR=mCalc;mCalc()}
+const mAsset=()=>S.assets.find(x=>x.id==val('mSel'));
+function retFull(){const a=mAsset();if(a){$('mP').value=a.cost;mCalc()}}
+function sellNet(a,p,q){if(st(a)){const sq=Math.min(q,a.qty);return{get:p*sq,basis:a.cost*sq/a.qty,debt:0,sq}}return{get:p,basis:a.cost,debt:a.mortgage||0,sq:1}}
+function mCalc(){const c=$('calc');if(!c)return;const a=F.tab==='adj'?null:mAsset(),cc=calc();
+  if(F.tab==='sell'){if(!a){c.innerHTML='ไม่มีรายการ';return}const n=sellNet(a,num('mP'),num('mQ')),net=n.get-n.debt,di=st(a)?(a.divUnit||0)*n.sq:incomeOf(a);
+    c.innerHTML=`<div><span>ราคาขาย</span><b class="num">${fmt(n.get)}</b></div>${n.debt?`<div><span>หัก จดจำนอง/เงินกู้</span><b class="num">-${fmt(n.debt)}</b></div>`:''}<div><span>เงินสดที่ได้รับสุทธิ</span><b class="num ${sgn(net)}">${money(net)}</b></div><div><span>กำไร/ขาดทุนเทียบเงินลงทุน</span><b class="num ${sgn(net-n.basis)}">${money(net-n.basis)}</b></div><div><span>เงินสด</span><b class="num">${fmt(S.cash)} → ${fmt(S.cash+net)}</b></div><div><span>Payday</span><b class="num">${fmt(cc.net)} → ${fmt(cc.net-di)}</b></div>`}
+  if(F.tab==='ret'){if(!a){c.innerHTML='ไม่มีรายการ';return}c.innerHTML=`<div><span>เงินที่ได้คืน</span><b class="num">${fmt(num('mP'))}</b></div><div><span>เงินสด</span><b class="num">${fmt(S.cash)} → ${fmt(S.cash+num('mP'))}</b></div><div><span>Payday</span><b class="num">${fmt(cc.net)} → ${fmt(cc.net-incomeOf(a))}</b></div><div><span>หนี้จำนองที่หายไป</span><b class="num">${fmt(a.mortgage)}</b></div>`}
+  if(F.tab==='adj'){const t=targets(),d=Number(val('mP'))||0;c.innerHTML=`<div><span>จำนวนรายการที่ได้รับผล</span><b class="num">${t.length}</b></div><div><span>Payday</span><b class="num">${fmt(cc.net)} → ${fmt(cc.net+d*t.length)}</b></div>`}}
+function targets(){const k=val('mK');if(k.startsWith('id'))return S.assets.filter(a=>a.id==k.slice(2));return S.assets.filter(a=>a.kind===k)}
+function doSell(){const a=mAsset();if(!a)return;const p=num('mP');if(!p){notify('ใส่ราคาที่ขาย');return}
+  const q=num('mQ');if(st(a)&&(q<=0||q>a.qty)){notify(`จำนวนหุ้นต้องอยู่ระหว่าง 1–${fmt(a.qty)}`);return}
+  const n=sellNet(a,p,q),net=n.get-n.debt;
+  if(net<0&&hasShortfall(-net,`ขาย ${a.name} ต่ำกว่าหนี้จำนอง`))return;
+  snap();if(st(a)){a.cost-=n.basis;a.qty-=n.sq;if(a.qty<=0)S.assets=S.assets.filter(x=>x!==a)}else S.assets=S.assets.filter(x=>x!==a);
+  S.cash+=net;closeSheet();commit(`ขาย ${a.name} ราคา ${fmt(n.get)}${n.debt?` หักจำนอง ${fmt(n.debt)}`:''} = ${net>=0?'+':''}${fmt(net)}`)}
+function doReturn(){const a=mAsset();if(!a)return;snap();const g=num('mP');S.assets=S.assets.filter(x=>x!==a);S.cash+=g;closeSheet();commit(`คืน ${a.name} ให้ธนาคาร ได้คืน +${fmt(g)} (ลบรายได้ ${fmt(incomeOf(a))}, จำนอง ${fmt(a.mortgage)})`)}
+function doAdj(){const t=targets(),d=Number(val('mP'))||0;if(!t.length||!d){notify('ไม่มีรายการ หรือยังไม่ได้ใส่จำนวน');return}
+  snap();t.forEach(a=>a.income=Math.max(0,(a.income||0)+d));closeSheet();commit(`ปรับรายได้ ${d>0?'+':''}${fmt(d)} × ${t.length} รายการ`)}
+
+// ---------- กู้เงิน ----------
+function openLoan(pre){const amt=pre||1000;
+  openSheet(`<h3>เงินกู้ธนาคาร <button class="x" onclick="closeSheet(2)">✕</button></h3>
+  <div class="box"><div class="row"><span>เงินกู้คงค้าง</span><b class="num">${fmt(S.loan)}</b></div><div class="row"><span>ดอกเบี้ย 10%/เดือน (อยู่ในรายจ่าย)</span><b class="num">${fmt(S.loan*0.1)}</b></div></div>
+  <label class="lab">จำนวนเงิน (ทวีคูณของ 1,000)</label><input id="lnA" class="in num" type="number" step="1000" min="0" value="${amt}" oninput="lnCalc()" onfocus="this.select()">
+  <div class="chips" style="margin-top:6px">${[1000,5000,10000,50000].map(v=>`<button class="btn sm" onclick="$('lnA').value=${v};lnCalc()">${fmt(v)}</button>`).join('')}</div>
+  <div class="calc" id="lnC"></div>
+  <div class="ft"><button class="btn" onclick="doLoan(-1)">ชำระคืน</button><button class="btn k" onclick="doLoan(1)">กู้เงิน</button></div>`,2);lnCalc()}
+function lnCalc(){const a=num('lnA'),c=calc();$('lnC').innerHTML=`<div><span>กู้ ${fmt(a)}</span><b class="num">เงินสด ${fmt(S.cash)} → ${fmt(S.cash+a)}</b></div><div><span>Payday</span><b class="num">${fmt(c.net)} → ${fmt(c.net-a*0.1)}</b></div>`}
+function doLoan(d){const a=num('lnA');if(!a||a%1000){notify('ใส่จำนวนเป็นทวีคูณของ 1,000');return}
+  if(d<0){if(a>S.loan){notify('ชำระเกินเงินกู้คงค้าง');return}if(hasShortfall(a,'ชำระเงินกู้ธนาคาร'))return;snap();S.loan-=a;S.cash-=a;closeSheet(2);commit(`ชำระเงินกู้ธนาคาร -${fmt(a)}`)}
+  else{snap();S.loan+=a;S.cash+=a;closeSheet(2);commit(`กู้ธนาคาร +${fmt(a)} (ดอกเบี้ย +${fmt(a*0.1)}/ด.)`)}}
+
+// ---------- จ่ายหนี้ ----------
+function openPayoff(pre){
+  const rows=LIAB_ROWS.filter(([k])=>S.liab[k]>0).map(([k,l,e])=>`<div class="row"><span class="l">${l}<small>ดอกเบี้ย ${fmt(S.exp[e])}/เดือน จะหายไป</small></span><b class="num">${fmt(S.liab[k])}</b><button class="btn sm" onclick="payLiab('${k}')">จ่ายเต็ม</button></div>`).join('')||'<div class="mute">ไม่มีหนี้ส่วนบุคคล</div>';
+  const am=S.assets.filter(a=>!st(a)&&a.mortgage>0).map(a=>`<div class="row" ${pre===a.id?'style="background:#fffbeb"':''}><span class="l">${esc(a.name)}<small>จำนอง/เงินกู้ (ใส่ค่างวดต่อเดือนที่หายไป)</small></span><b class="num">${fmt(a.mortgage)}</b><button class="btn sm" onclick="payMort(${a.id})">จ่ายเต็ม</button></div>`).join('')||'<div class="mute">ไม่มี</div>';
+  openSheet(`<h3>จ่ายหนี้ <button class="x" onclick="closeSheet()">✕</button></h3>
+  <div class="goal">จ่ายได้ต้องจ่ายเต็มจำนวน ยกเว้นเงินกู้ธนาคาร (จ่ายบางส่วนได้) • ภาษี รายจ่ายอื่นๆ ค่าเลี้ยงลูก จ่ายคืนไม่ได้</div>
+  <span class="lab">หนี้ส่วนบุคคล</span>${rows}<span class="lab">จดจำนอง / เงินกู้ลงทุน</span>${am}
+  <span class="lab">เงินกู้ธนาคาร</span><div class="row"><span class="l">คงค้าง</span><b class="num">${fmt(S.loan)}</b><button class="btn sm" onclick="openLoan()">กู้ / ชำระ</button></div>`);CUR=()=>openPayoff(pre)}
+function payLiab(k){const [,l,e]=LIAB_ROWS.find(r=>r[0]===k),amt=S.liab[k];if(hasShortfall(amt,`จ่ายหนี้ ${l}`))return;
+  snap();const gone=S.exp[e];S.cash-=amt;S.liab[k]=0;S.exp[e]=0;closeSheet();commit(`จ่ายหนี้ ${l} -${fmt(amt)} (รายจ่ายลด ${fmt(gone)}/ด.)`)}
+async function payMort(id){const a=S.assets.find(x=>x.id===id);if(hasShortfall(a.mortgage,`ชำระจำนอง ${a.name}`))return;
+  const m=await askNum(`ค่างวดต่อเดือนของ ${a.name} ที่จะหายไป (รายได้จะเพิ่มขึ้น)`,0);if(m===null)return;
+  snap();S.cash-=a.mortgage;const d=a.mortgage;a.cost+=d;a.mortgage=0;a.income=(a.income||0)+Math.round(m);closeSheet();commit(`ชำระจำนอง ${a.name} -${fmt(d)} รายได้ +${fmt(m)}/ด.`)}
+
+// ---------- ล้มละลาย ----------
+function openBankrupt(){CUR=null;
+  const rows=S.assets.map(a=>`<div class="row"><span class="l">${esc(a.name)}<small>ขายให้ธนาคารครึ่งหนึ่งของเงินดาวน์ = ${fmt(a.cost/2)}${a.mortgage?` (จำนอง ${fmt(a.mortgage)} หายไป)`:''}</small></span><button class="btn sm" onclick="bkSell(${a.id})">ขาย</button></div>`).join('')||'<div class="mute">ไม่มีทรัพย์สิน</div>';
+  openSheet(`<h3>ล้มละลาย <button class="x" onclick="closeSheet()">✕</button></h3>
+  <div class="goal">เมื่อ Payday ติดลบและไม่มีเงินจ่ายธนาคาร: ขายทรัพย์สินให้ธนาคารที่ครึ่งหนึ่งของเงินดาวน์ แล้วชำระหนี้ จนรายได้มากกว่ารายจ่าย แล้วหยุดเล่น 3 ตา</div>
+  <span class="lab">ขายให้ธนาคาร</span>${rows}
+  <hr><div class="goal">ถ้าขายหมดแล้วยังติดลบ: ลดหนี้ลงครึ่งหนึ่ง (ปรับดอกเบี้ยตาม) ถ้ายังติดลบ ให้ออกจากเกม</div>
+  <div class="ft"><button class="btn" onclick="bkHalve()">ลดหนี้ทั้งหมดครึ่งหนึ่ง</button><button class="btn" onclick="bkSkip()">หยุดเล่น 3 ตา</button></div>`)}
+function bkSell(id){const a=S.assets.find(x=>x.id===id);snap();const g=Math.round(a.cost/2);S.cash+=g;S.assets=S.assets.filter(x=>x!==a);closeSheet();commit(`ล้มละลาย: ขาย ${a.name} ให้ธนาคาร +${fmt(g)}`);openBankrupt()}
+async function bkHalve(){if(!await askConfirm('ลดเงินกู้และหนี้ทุกรายการลงครึ่งหนึ่ง พร้อมดอกเบี้ย?','ยืนยัน'))return;snap();
+  for(const k in S.liab)S.liab[k]=Math.round(S.liab[k]/2);S.loan=Math.round(S.loan/2);
+  ['home','edu','car','credit','loanOther'].forEach(k=>S.exp[k]=Math.round(S.exp[k]/2));S.assets.forEach(a=>{if(a.mortgage)a.mortgage=Math.round(a.mortgage/2)});closeSheet();commit('ล้มละลาย: ลดหนี้ครึ่งหนึ่ง')}
+function bkSkip(){snap();S.skip=3;closeSheet();commit('ล้มละลาย: หยุดเล่น 3 ตา')}
+
+// ---------- ทางด่วน (Fast Track) ----------
+const nowT=()=>new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+async function exitRace(){const c=calc();
+  if(!(c.passive>c.expenses&&c.passive>0)){notify('ยังออกไม่ได้ ต้องมีรายได้จากทรัพย์สินมากกว่ารายจ่ายรวม');return}
+  const bonus=c.passive*100,cfd=bonus;
+  if(!await askConfirm(`ออกสู่ทางด่วน\n• รับเงิน 100 × รายได้ทรัพย์สิน = ${money(bonus)}\n• ช่อง CASHFLOW Day จะให้เงินเท่ากัน = ${money(cfd)} ทุกครั้งที่ผ่าน\n• เป้าหมายใหม่ = ${money(cfd+500000)}\n• กู้เงินไม่ได้ในทางด่วน`,'ออกสู่ทางด่วน'))return;
+  snap();S.cash+=bonus;S.fast={cfd,startCfd:cfd,goal:cfd+500000,dice:2,dreams:[],rat:{passive:c.passive,expenses:c.expenses,income:c.income,net:c.net,loan:S.loan,assets:S.assets.map(a=>a.name)},items:[]};
+  commit(`ออกสู่ทางด่วน รับ +${fmt(bonus)} CASHFLOW Day ${fmt(cfd)} เป้าหมาย ${fmt(S.fast.goal)}`)}
+function renderFast(){const f=S.fast,pct=Math.min(100,Math.max(0,Math.round(f.cfd/f.goal*100))),won=f.cfd>=f.goal;
+  const dreams=(f.dreams||[]).map(d=>`<div class="row"><span class="l">${esc(d.name)}<small>ความฝันที่ซื้อแล้ว</small></span><b class="num">${fmt(d.price)}</b></div>`).join('');
+  const items=f.items.map(i=>`<button class="row ed" onclick="fastItem(${i.id})"><span class="l">${esc(i.name)}<small>ลงทุน ${fmt(i.cost)}</small></span><b class="num pos">+${fmt(i.income)}</b></button>`).join('')||'<div class="mute" style="padding:4px 2px">ยังไม่มีธุรกิจ/การลงทุนในทางด่วน</div>';
+  const spent=S.spent.slice(0,6).map(x=>`<div class="row"><span class="l">${esc(x.name)}<small>${esc(x.t)}</small></span><b class="num ${x.amt<0?'pos':'neg'}">${x.amt<0?'+':'-'}${fmt(Math.abs(x.amt))}</b></div>`).join('');
+  $('app').innerHTML=`<div class="hdr"><div><div class="t">ทางด่วน • ${esc(S.profName)} <span class="mute" style="font-weight:400">/ ${esc(S.name||'ผู้เล่น')}</span></div><div class="goal">เป้าหมาย: ถึง ${fmt(f.goal)} • ทอยเต๋า ${f.dice>=3?'1, 2 หรือ 3 ลูก':'2 ลูก (จนกว่าจะบริจาค)'} • กู้เงินไม่ได้</div></div>
+  <div class="chips"><button class="btn sm" onclick="undo()">↶ ย้อนกลับ</button><button class="btn sm" onclick="openHistory()">ประวัติ</button><button class="btn sm" onclick="resetAll()">เริ่มใหม่</button></div></div>
+  <div class="stats" style="margin-top:10px"><div class="stat"><div class="k">เงินสด</div><div class="v num ${sgn(S.cash)}">${money(S.cash)}</div></div>
+  <div class="stat"><div class="k">CASHFLOW Day</div><div class="v num">${money(f.cfd)}</div></div><div class="stat"><div class="k">เป้าหมาย</div><div class="v num">${money(f.goal)}</div></div></div>
+  <div style="margin-top:8px"><div class="bar"><i style="width:${pct}%"></i></div><div class="goal" style="margin-top:3px">${fmt(f.cfd)} / ${fmt(f.goal)} (${pct}%) • ขาดอีก ${fmt(Math.max(0,f.goal-f.cfd))}</div></div>
+  ${won?`<div class="ok" style="margin-top:8px"><b>ถึงเป้าหมายแล้ว — ชนะเกม!</b></div>`:''}
+  <div class="btns" style="margin-top:10px;grid-template-columns:repeat(3,1fr)"><button class="btn k" onclick="fastPayday()">CASHFLOW Day</button><button class="btn k" onclick="fastBuy()">ลงทุนธุรกิจ</button><button class="btn k" onclick="fastDream()">ความฝัน</button></div>
+  <div class="btns" style="margin-top:8px;grid-template-columns:repeat(3,1fr)"><button class="btn" onclick="fastCharity()">บริจาค</button><button class="btn" onclick="fastLoss('tax')">ตรวจภาษี</button><button class="btn" onclick="fastLoss('sued')">ถูกฟ้อง</button></div>
+  <div class="btns" style="margin-top:8px;grid-template-columns:repeat(2,1fr)"><button class="btn" onclick="fastLoss('divorce')">หย่า!</button><button class="btn" onclick="fastMoney()">รับเงิน</button></div>
+  <div class="grid g2" style="margin-top:12px"><div class="box"><div class="pill">ธุรกิจ / การลงทุนในทางด่วน</div>${items}
+   ${rowFast('รายได้ตอนออกจากสนามแข่งหนู',f.startCfd)}${f.cfd-f.startCfd-f.items.reduce((a,i)=>a+i.income,0)?rowFast('ปรับอื่นๆ',f.cfd-f.startCfd-f.items.reduce((a,i)=>a+i.income,0)):''}
+   <div class="bigrow"><span>CASHFLOW Day</span><span class="num">${fmt(f.cfd)}</span></div>
+   ${dreams?`<span class="lab">ความฝัน</span>${dreams}`:''}<div class="ft"><button class="btn" onclick="fastEdit('cfd','CASHFLOW Day')">แก้ CASHFLOW Day</button><button class="btn" onclick="fastEdit('goal','เป้าหมาย')">แก้เป้าหมาย</button></div></div>
+   <div class="box"><div class="pill">งบสนามแข่งหนู (ตอนออก)</div>
+   ${rowFast('รายได้จากทรัพย์สิน',f.rat.passive)}${rowFast('รายจ่ายรวม',f.rat.expenses)}${rowFast('เงินคงเหลือต่อเดือน',f.rat.net)}
+   <div class="goal" style="margin-top:6px">ทรัพย์สิน: ${esc(f.rat.assets.join(', ')||'—')}</div>${spent?`<span class="lab">รายการล่าสุด</span>${spent}`:''}</div></div>`}
+const rowFast=(l,v)=>`<div class="row"><span class="l">${esc(l)}</span><b class="num">${fmt(v)}</b></div>`;
+function fastPayday(){snap();S.cash+=S.fast.cfd;commit(`CASHFLOW Day +${fmt(S.fast.cfd)} → เงินสด ${fmt(S.cash)}`)}
+async function fastEdit(k,l){const v=await askNum(l,S.fast[k]);if(v===null)return;snap();S.fast[k]=Math.max(0,Math.round(v));commit(`แก้${l}เป็น ${fmt(S.fast[k])}`)}
+function fastBuy(){CUR=null;openSheet(`<h3>ซื้อธุรกิจ / ลงทุน (ทางด่วน) <button class="x" onclick="closeSheet()">✕</button></h3>
+  <label class="lab">ชื่อ</label><input id="fN" class="in" placeholder="ตามช่อง/การ์ดบนกระดาน">
+  <div class="two"><div><label class="lab">เงินดาวน์ตามที่ระบุในช่อง</label><input id="fC" class="in num" type="number" inputmode="numeric" oninput="fastCalc()" onfocus="this.select()"></div><div><label class="lab">กำไรต่อเดือน (ใส่ในช่อง “รายได้ของคุณ”)</label><input id="fI" class="in num" type="number" inputmode="numeric" value="0" oninput="fastCalc()" onfocus="this.select()"></div></div>
+  <div class="goal" style="margin-top:6px">ธุรกิจที่ลงทุนแล้ว ผู้เล่นอื่นลงทุนซ้ำไม่ได้ • ถ้าช่องระบุให้ทอยลูกเต๋า ทอยได้ตามกำหนดจึงจะเป็นเจ้าของ</div><div class="calc" id="calc"></div><div class="ft"><button class="btn k" onclick="doFastBuy()">ลงทุน</button></div>`);CUR=fastCalc;fastCalc()}
+function fastCalc(){const c=num('fC'),i=num('fI');$('calc').innerHTML=`<div><span>เงินสด</span><b class="num">${fmt(S.cash)} → <span class="${sgn(S.cash-c)}">${fmt(S.cash-c)}</span></b></div><div><span>CASHFLOW Day (ครั้งต่อไป)</span><b class="num">${fmt(S.fast.cfd)} → ${fmt(S.fast.cfd+i)}</b></div>`}
+function doFastBuy(){const n=val('fN').trim(),c=num('fC'),i=num('fI');if(!n){notify('ใส่ชื่อ');return}if(hasShortfall(c,`ซื้อ ${n}`))return;
+  snap();S.cash-=c;S.fast.cfd+=i;S.fast.items.push({id:S.uid++,name:n,cost:c,income:i});closeSheet();commit(`ทางด่วน: ซื้อ ${n} -${fmt(c)} CASHFLOW Day +${fmt(i)}`)}
+async function fastItem(id){const it=S.fast.items.find(x=>x.id===id);if(!await askConfirm(`ลบ ${it.name} ออกจากรายการ? (ไม่คืนเงินสด ใช้เมื่อกรอกผิด)\nCASHFLOW Day จะลด ${fmt(it.income)}`,'ลบ'))return;snap();S.fast.items=S.fast.items.filter(x=>x!==it);S.fast.cfd=Math.max(0,S.fast.cfd-it.income);commit(`ทางด่วน: ลบ ${it.name}`)}
+function fastMoney(){CUR=null;openSheet(`<h3>รับเงิน <button class="x" onclick="closeSheet()">✕</button></h3>
+  <label class="lab">ชื่อรายการ</label><input id="mN" class="in" placeholder="เช่น ได้รับเงิน">
+  <label class="lab">จำนวนเงินที่ได้รับ</label><input id="mA" class="in num" type="number" inputmode="numeric" onfocus="this.select()">
+  <div class="ft"><button class="btn k" onclick="doFastMoney()">รับเงิน</button></div>`)}
+function doFastMoney(){const a=num('mA'),n=val('mN').trim()||'ได้รับเงิน';if(!a){notify('ใส่จำนวนเงิน');return}
+  snap();S.cash+=a;S.spent.unshift({name:n,amt:-a,t:nowT()});closeSheet();commit(`ทางด่วน: ${n} ${a>0?'+':''}${fmt(a)}`)}
+
+function fastDream(){CUR=null;openSheet(`<h3>ช่องความฝัน <button class="x" onclick="closeSheet()">✕</button></h3>
+  <div class="goal">ตกช่องความฝันของตัวเอง: ซื้อหรือไม่ก็ได้ถ้ามีเงิน • ตกช่องความฝันของผู้เล่นอื่น: ราคาเพิ่มเท่าตัวจากราคาเดิมทันที (เช่น 1,000,000 → 2,000,000 → 3,000,000) ไม่ต้องจ่ายเงิน</div>
+  <label class="lab">ชื่อความฝัน</label><input id="drN" class="in" placeholder="ตามช่องบนกระดาน">
+  <label class="lab">ราคาปัจจุบัน</label><input id="drP" class="in num" type="number" inputmode="numeric" oninput="drCalc()" onfocus="this.select()">
+  <div class="calc" id="calc"></div><div class="ft"><button class="btn k" onclick="doDream()">ซื้อความฝัน</button></div>`);CUR=drCalc;drCalc()}
+function drCalc(){const p=num('drP');$('calc').innerHTML=`<div><span>เงินสด</span><b class="num">${fmt(S.cash)} → <span class="${sgn(S.cash-p)}">${fmt(S.cash-p)}</span></b></div>`}
+function doDream(){const n=val('drN').trim(),p=num('drP');if(!n||!p){notify('ใส่ชื่อและราคาความฝัน');return}if(hasShortfall(p,`ซื้อความฝัน ${n}`))return;
+  snap();S.cash-=p;(S.fast.dreams=S.fast.dreams||[]).push({name:n,price:p});closeSheet();commit(`ทางด่วน: ซื้อความฝัน ${n} -${fmt(p)}`)}
+async function fastCharity(){const v=await askNum('จำนวนเงินที่บริจาค (ไม่บังคับ ใส่ 0 ถ้าไม่บริจาค)',0);if(v===null||v<=0)return;
+  if(hasShortfall(v,'บริจาคการกุศล'))return;snap();S.cash-=v;S.fast.dice=3;S.spent.unshift({name:'บริจาคการกุศล',amt:v,t:nowT()});commit(`ทางด่วน: บริจาค -${fmt(v)} ทอยเต๋าได้ 1, 2 หรือ 3 ลูก`)}
+async function fastLoss(k){const m={tax:['ถูกตรวจสอบภาษี','จ่ายเงินสดครึ่งหนึ่งที่มีอยู่ให้ธนาคาร',.5],sued:['ถูกฟ้อง','จ่ายเงินสดครึ่งหนึ่งที่มีอยู่ให้ธนาคาร',.5],divorce:['หย่า!','เสียเงินสดทั้งหมดที่มี',1]}[k];
+  const amt=Math.max(0,Math.round(S.cash*m[2]));if(!await askConfirm(`${m[0]}\n${m[1]} = ${money(amt)}`,'ยืนยัน'))return;
+  snap();S.cash-=amt;S.spent.unshift({name:m[0],amt,t:nowT()});commit(`ทางด่วน: ${m[0]} -${fmt(amt)}`)}
+
+load();render();
+</script></body></html>
